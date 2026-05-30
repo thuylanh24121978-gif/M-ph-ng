@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô phỏng Doanh nghiệp Cạnh tranh hoàn hảo</title>
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background-color: #ffffff;
+            width: 100%;
+            max-width: 900px;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+        }
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-top: 0;
+        }
+        .control-panel {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid #e9ecef;
+        }
+        .slider-group {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .slider-group label {
+            font-weight: bold;
+            color: #34495e;
+            min-width: 150px;
+        }
+        input[type="range"] {
+            flex-grow: 1;
+            cursor: pointer;
+        }
+        .stats-panel {
+            display: flex;
+            justify-content: space-around;
+            background-color: #eef2f5;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        .stats-panel div {
+            text-align: center;
+        }
+        .stats-panel span {
+            font-size: 20px;
+            font-weight: bold;
+            color: #e74c3c;
+            display: block;
+            margin-top: 5px;
+        }
+        #plot {
+            width: 100%;
+            height: 500px;
+        }
+        .note {
+            font-size: 13px;
+            color: #7f8c8d;
+            text-align: center;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Mô phỏng: Tối đa hóa lợi nhuận (Cạnh tranh hoàn hảo)</h2>
+
+        <div class="control-panel">
+            <div class="slider-group">
+                <label for="priceSlider">Giá thị trường (P): <span id="sliderValue">50</span></label>
+                <input type="range" id="priceSlider" min="15" max="85" step="1" value="50">
+            </div>
+
+            <div class="stats-panel">
+                <div>Giá bán (P) <span id="val-p">50</span></div>
+                <div>Sản lượng tối ưu (Q*) <span id="val-q" style="color: #2980b9;">0.0</span></div>
+                <div>ATC tại Q* <span id="val-atc" style="color: #d35400;">0.0</span></div>
+                <div>Tổng Lợi Nhuận/Lỗ <span id="val-profit" style="color: #27ae60;">0.0</span></div>
+            </div>
+        </div>
+        
+        <div id="plot"></div>
+        
+        <div class="note">
+            NHÓM NGỰA – Trường Cao Đẳng Kinh Tế Kế Hoạch Đà Nẵng – By Khánh ©
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const slider = document.getElementById('priceSlider');
+
+        // Khởi tạo các mảng dữ liệu cho đường cong (Sản lượng từ 0 đến 100)
+        const Q_arr = [];
+        const MC_arr = [];
+        const ATC_arr = [];
+
+        // Phương trình toán học được thiết kế để:
+        // Đáy MC = 24 tại Q = 40
+        // Đáy ATC = 40 tại Q = 60. MC cắt ATC chính xác tại cực tiểu ATC (60, 40)
+        for (let i = 10; i <= 90; i++) {
+            Q_arr.push(i);
+            MC_arr.push(0.04 * Math.pow(i - 40, 2) + 24);
+            ATC_arr.push(0.02 * Math.pow(i - 60, 2) + 40);
+        }
+
+        function drawPlot(P) {
+            P = parseFloat(P);
+            let Q_star = 0;
+            let ATC_star = 0;
+            let profit = 0;
+            let status = "Đóng cửa";
+
+            // Tìm giao điểm Q* nơi P = MC (Chỉ lấy phần nhánh đi lên của MC, tức P >= 24)
+            if (P >= 24) {
+                Q_star = 40 + 5 * Math.sqrt(P - 24);
+                ATC_star = 0.02 * Math.pow(Q_star - 60, 2) + 40;
+                profit = (P - ATC_star) * Q_star;
+                status = profit >= 0 ? "profit" : "loss";
+            }
+
+            // Cập nhật số liệu trên giao diện
+            document.getElementById('sliderValue').innerText = P;
+            document.getElementById('val-p').innerText = P;
+            document.getElementById('val-q').innerText = Q_star > 0 ? Q_star.toFixed(1) : "0 (Đóng cửa)";
+            document.getElementById('val-atc').innerText = Q_star > 0 ? ATC_star.toFixed(1) : "-";
+
+            const profitEl = document.getElementById('val-profit');
+            if (Q_star === 0) {
+                profitEl.innerText = "-";
+                profitEl.style.color = "#7f8c8d";
+            } else {
+                profitEl.innerText = profit >= 0 ? "+" + profit.toFixed(1) : profit.toFixed(1);
+                profitEl.style.color = profit >= 0 ? "#27ae60" : "#c0392b"; // Xanh nếu lãi, Đỏ nếu lỗ
+            }
+
+            // Dữ liệu biểu đồ
+            const traceP = {
+                x: [0, 90], y: [P, P],
+                mode: 'lines', name: 'Giá (P = MR)',
+                line: { color: '#3498db', width: 3 }
+            };
+            const traceMC = {
+                x: Q_arr, y: MC_arr,
+                mode: 'lines', name: 'Chi phí biên (MC)',
+                line: { color: '#e74c3c', width: 3 }
+            };
+            const traceATC = {
+                x: Q_arr, y: ATC_arr,
+                mode: 'lines', name: 'Chi phí bình quân (ATC)',
+                line: { color: '#f39c12', width: 4 }
+            };
+
+            const data = [traceMC, traceATC, traceP];
+            let shapes = [];
+            let annotations = [];
+
+            // Nếu doanh nghiệp có sản xuất (P >= Đáy MC)
+            if (Q_star > 0) {
+                // Đường gióng đứt nét xuống trục hoành Q*
+                data.push({
+                    x: [Q_star, Q_star], y: [0, P],
+                    mode: 'lines', name: 'Sản lượng Q*',
+                    line: { color: '#7f8c8d', width: 2, dash: 'dash' },
+                    showlegend: false
+                });
+
+                // Vẽ hình chữ nhật thể hiện Lợi nhuận / Lỗ
+                let fillColor = status === "profit" ? 'rgba(39, 174, 96, 0.25)' : 'rgba(192, 57, 43, 0.25)';
+                shapes.push({
+                    type: 'rect',
+                    x0: 0, y0: ATC_star,
+                    x1: Q_star, y1: P,
+                    fillcolor: fillColor,
+                    line: { width: 0 }
+                });
+
+                // Chữ ghi chú giữa hình chữ nhật
+                annotations.push({
+                    x: Q_star / 2,
+                    y: (P + ATC_star) / 2,
+                    text: status === "profit" ? `<b>Lợi nhuận</b>` : `<b>Khoản Lỗ</b>`,
+                    showarrow: false,
+                    font: { size: 16, color: status === "profit" ? '#27ae60' : '#c0392b' }
+                });
+            } else {
+                // Nếu đóng cửa
+                annotations.push({
+                    x: 45, y: 40,
+                    text: '<b>DOANH NGHIỆP NGỪNG SẢN XUẤT<br>(P < min MC)</b>',
+                    showarrow: false,
+                    font: { size: 20, color: '#c0392b' }
+                });
+            }
+
+            const layout = {
+                xaxis: { title: 'Sản lượng (Q)', range: [0, 90], zeroline: false },
+                yaxis: { title: 'Giá & Chi phí ($)', range: [0, 85], zeroline: false },
+                shapes: shapes,
+                annotations: annotations,
+                margin: { l: 50, r: 20, t: 30, b: 50 },
+                hovermode: 'closest',
+                legend: { x: 0.02, y: 0.98, bgcolor: 'rgba(255,255,255,0.8)' }
+            };
+
+            Plotly.react('plot', data, layout);
+        }
+
+        // Lần chạy đầu tiên khi tải trang
+        drawPlot(slider.value);
+
+        // Lắng nghe sự kiện khi người dùng kéo thanh trượt
+        slider.addEventListener('input', function(e) {
+            drawPlot(e.target.value);
+        });
+    });
+    </script>
+</body>
+</html>
